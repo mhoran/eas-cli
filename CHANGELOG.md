@@ -14,6 +14,8 @@ This is the log of notable changes to EAS CLI and related packages.
 - [eas-cli] Add `--json` flag to `eas init` to print the linked project (status, project ID, owner, slug, dashboard URL) as JSON to stdout, and add usage examples to `eas init --help`. ([#4079](https://github.com/expo/eas-cli/pull/4079) by [@brentvatne](https://github.com/brentvatne))
 
 ### 🐛 Bug fixes
+- [eas-cli][local-build-plugin] Pass job and metadata to local-build-plugin via environment variable (by [@mhoran](https://github.com/mhoran))
+
 
 ### 🧹 Chores
 

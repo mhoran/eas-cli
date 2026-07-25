@@ -13,8 +13,8 @@ const PLUGIN_PACKAGE_VERSION = version; // should match version of @expo/eas-bui
 export enum LocalBuildMode {
   /**
    * Local build that users can run on their own machines. Instead
-   * of sending build request to EAS Servers it's passing it as an argument
-   * to local-build-plugin, that will run the build locally.
+   * of sending build request to EAS Servers it's passing it as an environment
+   * variable to local-build-plugin, that will run the build locally.
    *
    * Triggered when running `eas build --local`.
    */
@@ -44,7 +44,8 @@ export async function runLocalBuildAsync(
   options: LocalBuildOptions,
   env: Env
 ): Promise<void> {
-  const { command, args } = await getCommandAndArgsAsync(job, metadata);
+  const { command, args } = await getCommandAndArgsAsync();
+  const jobAndMetadataBase64 = Buffer.from(JSON.stringify({ job, metadata })).toString('base64');
   let spinner;
   if (!options.verbose) {
     spinner = ora().start(options.skipNativeBuild ? 'Preparing project' : 'Building project');
@@ -68,6 +69,7 @@ export async function runLocalBuildAsync(
       ...(options.skipNativeBuild ? { EAS_LOCAL_BUILD_SKIP_NATIVE_BUILD: '1' } : {}),
       ...(options.artifactsDir ? { EAS_LOCAL_BUILD_ARTIFACTS_DIR: options.artifactsDir } : {}),
       ...(options.artifactPath ? { EAS_LOCAL_BUILD_ARTIFACT_PATH: options.artifactPath } : {}),
+      __LOCAL_BUILD_PARAMS: jobAndMetadataBase64
     };
     // log command execution to assist in debugging local builds
     Log.debug('Running local build, using local-build-plugin', {
@@ -87,18 +89,14 @@ export async function runLocalBuildAsync(
   }
 }
 
-async function getCommandAndArgsAsync(
-  job: Job,
-  metadata: Metadata
-): Promise<{ command: string; args: string[] }> {
-  const jobAndMetadataBase64 = Buffer.from(JSON.stringify({ job, metadata })).toString('base64');
+async function getCommandAndArgsAsync(): Promise<{ command: string; args: string[] }> {
   if (process.env.EAS_LOCAL_BUILD_PLUGIN_PATH) {
     return {
       command: process.env.EAS_LOCAL_BUILD_PLUGIN_PATH,
-      args: [jobAndMetadataBase64],
+      args: [],
     };
   } else {
-    const args = [`${PLUGIN_PACKAGE_NAME}@${PLUGIN_PACKAGE_VERSION}`, jobAndMetadataBase64];
+    const args = [`${PLUGIN_PACKAGE_NAME}@${PLUGIN_PACKAGE_VERSION}`];
     if (await isAtLeastNpm7Async()) {
       // npx shipped with npm >= 7.0.0 requires the "-y" flag to run commands without
       // prompting the user to install a package that is used for the first time
